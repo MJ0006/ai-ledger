@@ -12,7 +12,7 @@ The **Check** line at the end says whether the AI's own check passed, failed, or
 
 ## [{{DATE}}] AI Ledger installed
 - **Area:** `/` (repository root)
-- **Files:** `.ai_ledger/`, `.githooks/pre-commit`, `.githooks/pre-push`, `.githooks/post-commit`, `.gitattributes`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/ai-ledger.mdc`, `.windsurf/rules/ai-ledger.md`
+- **Files:** `.ai_ledger/`, `.githooks/pre-commit`, `.githooks/pre-push`, `.githooks/post-commit`, `.gitattributes`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/ai-ledger.mdc`, `.windsurf/rules/ai-ledger.md`, `.agents/skills/repeat-back/SKILL.md`, `.claude/skills/repeat-back/SKILL.md`
 
 ### Request
 > Install the AI Ledger.
@@ -24,7 +24,7 @@ None.
 - Added `.ai_ledger/` with the rules, this log, an analysis log, a handoff note, entry formats, a review prompt, and scripts.
 - Added `.githooks/` hooks: `pre-commit` blocks code commits that have no complete ledger entry,
   and `pre-push` keeps ledger files out of public repositories.
-- Added (or appended to) the instruction files each AI tool reads automatically.
+- Added (or appended to) the instruction files each AI tool reads automatically, and the `repeat-back` skill.
 
 ### Request vs Result
 Matches the request.

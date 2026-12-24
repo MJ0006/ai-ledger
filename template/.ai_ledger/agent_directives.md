@@ -22,12 +22,20 @@ All ledger files are in `.ai_ledger/` at the **repository root** (find the root 
    Then run `bash .ai_ledger/scripts/archive.sh` (it archives earlier months and rebuilds the index).
 3. Read the top of `.ai_ledger/index.md`, then open only the entries that matter for this task. Search the
    index for older ones. Never load whole logs.
-4. **Think before coding.**
+4. **Repeat back, then wait.** When the user shares an idea, a brain dump, or a request, even a small clear
+   one, don't start. Say back in plain words, under these five headings: **What I understood**, **What you
+   want me to do**, **What I'm guessing** (you didn't say this), **What I think**, **Is this right?** Then stop.
+   - Start only when they say OK. If they add or correct something, combine it with what you already
+     understood, repeat back the whole updated picture, and wait again.
+   - Don't repeat back a plain "ok", a quick question (just answer it), a fixed command such as "handoff",
+     or when they say "just do it".
+   - Full instructions: `.agents/skills/repeat-back/SKILL.md`.
+5. **Think before coding.**
    - State your assumptions. If anything is uncertain, ask instead of guessing.
    - If the request can be read more than one way, list the interpretations and ask. Don't pick one silently.
    - If a simpler or better approach exists, say so.
    - If you are confused, name what is unclear and stop until the user answers.
-5. **Define success.** Turn the request into verifiable goals (e.g. "write a test that reproduces the
+6. **Define success.** Turn the request into verifiable goals (e.g. "write a test that reproduces the
    bug, then make it pass"). Then work and re-check on your own until they pass.
 
 ## 2. While you work
@@ -44,7 +52,7 @@ All ledger files are in `.ai_ledger/` at the **repository root** (find the root 
 
 ## 3. After every code change (before saying "done" or committing)
 
-1. **Run the check** you defined in section 1, step 5.
+1. **Run the check** you defined in section 1, step 6.
 2. Open `.ai_ledger/_templates/code_entry.md` and append **one** entry per task to the **end** of
    `.ai_ledger/evolution_log.md` in that exact format. Its headings: Request, Assumptions, Changes,
    Request vs Result, Justification, Alternatives, Concepts, How to Verify.

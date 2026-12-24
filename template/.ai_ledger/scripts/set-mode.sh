@@ -57,6 +57,9 @@ if [ "$MODE" = local ]; then
   for h in pre-commit pre-push post-commit; do
     if grep -qsE '^# AI [A-Za-z ]*Ledger:' ".githooks/$h"; then PATHS+=(".githooks/$h"); fi
   done
+  for d in .agents .claude; do
+    if grep -qs "^  source: ai-ledger" "$d/skills/repeat-back/SKILL.md"; then PATHS+=("$d/skills/repeat-back"); fi
+  done
   for f in "${TOOL_FILES[@]}"; do
     if [ -f "$f" ] && ! has_user_content "$f"; then PATHS+=("$f"); fi
   done

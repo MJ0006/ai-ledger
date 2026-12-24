@@ -205,5 +205,21 @@ ok "never overwrites an existing folder" '! bash $W vids A B && [ "$(cat vids/AG
 ok "a bad step name changes nothing" '! bash $W other Good "???" && [ ! -e other ]'
 ok "nothing is created on install" 'newrepo t19b; $INST >/dev/null; [ ! -e stages ] && [ ! -e _shared ]'
 
+echo "T20 repeat-back skill"; newrepo t20; git remote add origin https://github.com/me/app; echo a>app.py; git add -A; git commit --no-verify -qm base
+A=.agents/skills/repeat-back/SKILL.md; C=.claude/skills/repeat-back/SKILL.md
+FAKE_VIS=public $INST >/dev/null
+ok "installed for both skill folders, identical" 'cmp -s $A $C && [ -s $A ]'
+ok "every AI tool is told to repeat back and wait" 'grep -q "Repeat back, then wait" AGENTS.md && grep -q "Repeat back, then wait" CLAUDE.md && grep -q "Repeat back, then wait" .cursor/rules/ai-ledger.mdc'
+ok "local mode: skill is hidden from git" '[ -z "$(git status --porcelain)" ]'
+echo "my tweak" >> $C
+ok "--update keeps a copy of a customized skill" '$INST --update >/dev/null; cmp -s $A $C && grep -q "my tweak" $C.old'
+newrepo t20b; mkdir -p .claude/skills/repeat-back .claude/skills/other; printf -- '---\nname: repeat-back\ndescription: my own\n---\n' > .claude/skills/repeat-back/SKILL.md; echo x > .claude/skills/other/SKILL.md; git add -A; git commit --no-verify -qm base
+ok "a user's own skill with the same name is never replaced or hidden" '$INST >/dev/null; $INST --update >/dev/null; grep -q "my own" $C && [ -z "$(git status --porcelain)" ] && ! grep -q "^/.claude" .git/info/exclude'
+newrepo t20c; git remote add origin https://github.com/me/app; echo a>app.py; git add -A; git commit --no-verify -qm base
+FAKE_VIS=private $INST >/dev/null; git add -A
+ok "shared mode: skill is committed, install entry lists every file" '! git commit -qm ledger 2>&1 | grep -q "Ledger warning" && git ls-files --error-unmatch $A $C'
+FAKE_VIS=public bash .ai_ledger/scripts/set-mode.sh local >/dev/null; git commit -qm local >/dev/null 2>&1
+ok "switching to local untracks the skill but keeps it on disk" '[ -z "$(git ls-files .agents .claude)" ] && [ -f $A ] && [ -f $C ]'
+
 echo; echo "RESULT: $PASS passed, $FAILN failed"
 [ "$FAILN" -eq 0 ]

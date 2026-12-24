@@ -122,6 +122,8 @@ your-project/
 │   ├── pre-commit            ← blocks commits without a complete ledger entry
 │   ├── pre-push              ← keeps the ledger out of public repositories
 │   └── post-commit           ← rebuilds the index, shows the latest result and the review reminder
+├── .agents/skills/repeat-back/   ┐ the repeat-back skill (.agents: Antigravity, Codex, Gemini CLI, Cursor;
+├── .claude/skills/repeat-back/   ┘ .claude: Claude Code)
 ├── AGENTS.md                         ┐
 ├── CLAUDE.md                         │
 ├── GEMINI.md                         │ rules copied from agent_directives.md
@@ -149,8 +151,8 @@ instructions, plus `.ai_ledger/_templates/code_entry.md` if it can't open your f
 ## How it works day to day
 
 1. You ask your AI tool for something, in any folder of the project.
-2. The AI reads `index.md` and opens only the past entries that matter. If your request is unclear, it asks
-   before coding.
+2. The AI reads `index.md` and opens only the past entries that matter. Then it **repeats back** what it
+   understood and waits for your OK.
 3. It makes the change, checks it, then appends an entry to `.ai_ledger/evolution_log.md`.
 4. When you (or the AI) run `git commit`, the hook checks that code changes come with a **new,
    complete** entry. If they don't, the commit is blocked with a message that tells you (or the AI) exactly what's missing.
@@ -222,6 +224,23 @@ It also **warns** (without blocking) in both directions:
 - a file the entry **says** was changed, but the commit doesn't change.
 
 ---
+
+## Repeat back: did it understand you?
+
+Share an idea, a brain dump, or any request, however messy. Before doing anything, the AI says back:
+
+- **What I understood:** your goal, in its own words
+- **What you want me to do:** a clear list, so no idea from a brain dump gets lost
+- **What I'm guessing:** the gaps it filled in, which is where misunderstandings hide
+- **What I think:** its honest opinion, including risks and simpler ways
+- **Is this right?** the one question that matters most
+
+Then it waits. Add or correct anything, and it repeats back the whole updated picture and waits again. It starts
+only when you say OK.
+
+- **Skip it once:** say "just do it". **Skip it for the rest of the chat:** say "stop repeating back".
+- **Switch it off for good:** delete step 4 of section 1 in `.ai_ledger/agent_directives.md`, run
+  `bash .ai_ledger/scripts/sync-rules.sh`, and delete the two `repeat-back` folders.
 
 ## Audits, reviews, and handoffs
 
@@ -363,6 +382,7 @@ git config --unset core.hooksPath
 git config --unset ailedger.mode
 rm -rf .ai_ledger .githooks/pre-commit .githooks/pre-push .githooks/post-commit \
        .cursor/rules/ai-ledger.mdc .windsurf/rules/ai-ledger.md \
+       .agents/skills/repeat-back .claude/skills/repeat-back \
        .git/ai-ledger-backup .git/ai-ledger-count
 ```
 

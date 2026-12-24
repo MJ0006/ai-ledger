@@ -66,15 +66,21 @@ fi
 #    (Our hooks are recognised by their header line "# AI ... Ledger:", which every version has.
 #    A user's own hook, even one with our checks merged in, is never treated as ours.)
 HOOK_MARK='^# AI [A-Za-z ]*Ledger:'
+# is_ours <path in project> <file>: false for a user's own hook, or own skill with the same name.
+is_ours() {
+  case "$1" in
+    .githooks/*)                   grep -qE "$HOOK_MARK" "$2" ;;
+    .agents/skills/*|.claude/skills/*) grep -q "^  source: ai-ledger" "$2" ;;
+  esac
+}
 DATE=$(date '+%Y-%m-%d %H:%M')
 (cd "$TEMPLATE" && find . -type f | sed 's|^\./||') | while IFS= read -r rel; do
   dest="$TARGET/$rel"
   if [ -e "$dest" ]; then
     # --update: refresh AI Ledger's own files. The user's records (logs, handoff) are never replaced.
     case "$rel" in .ai_ledger/evolution_log.md|.ai_ledger/analysis_log.md|.ai_ledger/handoff.md) USER_DATA=1 ;; *) USER_DATA=0 ;; esac
-    if [ "$UPDATE" = 1 ] && [ "$USER_DATA" = 0 ] && ! cmp -s "$TEMPLATE/$rel" "$dest" \
-       && { [ "${rel#.githooks/}" = "$rel" ] || grep -qE "$HOOK_MARK" "$dest"; }; then
-      case "$rel" in .ai_ledger/agent_directives.md|.ai_ledger/_templates/*)   # files people customize
+    if [ "$UPDATE" = 1 ] && [ "$USER_DATA" = 0 ] && ! cmp -s "$TEMPLATE/$rel" "$dest" && is_ours "$rel" "$dest"; then
+      case "$rel" in .ai_ledger/agent_directives.md|.ai_ledger/_templates/*|*/skills/*)   # files people customize
         cp "$dest" "$dest.old"
         warn "$rel was updated. Your previous version is saved as $rel.old:"
         warn "if you had customized it, re-apply your changes, otherwise delete that file." ;;
@@ -84,7 +90,7 @@ DATE=$(date '+%Y-%m-%d %H:%M')
       continue
     fi
     say "kept     $rel (already exists)"
-    if [ "${rel#.githooks/}" != "$rel" ] && ! grep -qE "$HOOK_MARK" "$dest"; then
+    if [ "${rel#.githooks/}" != "$rel" ] && ! is_ours "$rel" "$dest"; then
       warn "Your existing $rel is not the ledger hook. Merge in the checks from"
       warn "template/$rel in the AI Ledger repo."
     fi
