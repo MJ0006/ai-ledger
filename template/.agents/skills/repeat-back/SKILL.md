@@ -14,16 +14,20 @@ sentence. It also helps them think: people often find out what they really want 
 
 ## The loop
 
-1. **Repeat back** the message in the format below.
-2. **Stop.** End your reply there. Don't edit, create, run, send, or plan in detail. Reading a file or two to
+1. **Check for a guide first.** If the project's rules (`AGENTS.md`, `CLAUDE.md`, ...) name a guide for this kind
+   of request, read it before you reply, and propose what the guide says. Otherwise the user approves one thing
+   and gets another. In a project with a `.ai_ledger/` folder, a request for a folder structure, or for a way to
+   organize repeated work, has one: `.ai_ledger/_templates/workspace_guide.md`.
+2. **Repeat back** the message in the format below.
+3. **Stop.** End your reply there. Don't edit, create, run, send, or plan in detail. Reading a file or two to
    understand the message is fine, but tell them quickly rather than researching first.
-3. **Read their answer:**
+4. **Read their answer:**
    - **They agree** ("yes", "ok", "correct", "go ahead"): do exactly what you repeated back. Don't repeat it again.
    - **They add or correct something:** combine it with everything understood so far, repeat back the *whole*
      updated picture (not only the new part), and stop again. Start with one line on what changed. If the new
      part contradicts an earlier one, the new one wins; say so.
    - **They answer your question but don't say OK:** that is more information, not an OK. Combine and repeat back.
-4. If they add something new while you are already working, pause and go back to step 1.
+5. If they add something new while you are already working, pause and go back to step 1.
 
 An OK covers what you repeated back and nothing more. If the work turns out to need something you never
 mentioned, ask first.

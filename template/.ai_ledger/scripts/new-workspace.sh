@@ -31,12 +31,12 @@ for stage in "${STAGES[@]}"; do
   touch "$DEST/stages/$stage/output/.gitkeep"      # git does not keep empty folders
   sed -e "s|{{STAGE}}|$stage|" -e "s|{{INPUT}}|$INPUT|" "$SRC/stage-CONTEXT.md" > "$DEST/stages/$stage/CONTEXT.md"
   echo "| [$stage](stages/$stage/CONTEXT.md) | {its one job} | {what it writes} |" >> "$ROWS"
-  INPUT="\`../$stage/output/\`"
+  INPUT="\`../$stage/output/<run name>/\`"
 done
 touch "$DEST/_shared/.gitkeep"
 sed -e "s|{{TITLE}}|$TITLE|" -e "s|{{FIRST}}|${STAGES[0]}|" "$SRC/entry.md" > "$DEST/AGENTS.md"
 sed -e "s|{{TITLE}}|$TITLE|" -e "/{{STAGE_ROWS}}/r $ROWS" -e '/{{STAGE_ROWS}}/d' "$SRC/CONTEXT.md" > "$DEST/CONTEXT.md"
-sed -e 's|{{STAGE}}|NN_step-name|' -e 's|{{INPUT}}|`../{previous step}/output/`|' "$SRC/stage-CONTEXT.md" > "$DEST/_templates/stage-CONTEXT.md"
+sed -e 's|{{STAGE}}|NN_step-name|' -e 's|{{INPUT}}|`../{previous step}/output/<run name>/`|' "$SRC/stage-CONTEXT.md" > "$DEST/_templates/stage-CONTEXT.md"
 
 echo "Created $DEST:"
 (cd "$DEST" && find . -type f ! -name .gitkeep | LC_ALL=C sort | sed 's|^\./|  |')

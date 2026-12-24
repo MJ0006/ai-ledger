@@ -25,6 +25,7 @@ All ledger files are in `.ai_ledger/` at the **repository root** (find the root 
 4. **Repeat back, then wait.** When the user shares an idea, a brain dump, or a request, even a small clear
    one, don't start. Say back in plain words, under these five headings: **What I understood**, **What you
    want me to do**, **What I'm guessing** (you didn't say this), **What I think**, **Is this right?** Then stop.
+   - If they ask for a folder structure, open the guide in section 6 before you repeat back.
    - Start only when they say OK. If they add or correct something, combine it with what you already
      understood, repeat back the whole updated picture, and wait again.
    - Don't repeat back a plain "ok", a quick question (just answer it), a fixed command such as "handoff",
@@ -77,7 +78,8 @@ conversation, in any AI tool, can continue without the chat history. Then tell t
 ## 6. Creating a folder structure (only when the user asks for one)
 
 When the user asks for a folder structure or workspace for a process, open
-`.ai_ledger/_templates/workspace_guide.md` and follow it. Create nothing before the user approves the
+`.ai_ledger/_templates/workspace_guide.md` **first**, before you repeat back or design anything, and follow
+it: propose its layout, and create it with its script. Create nothing before the user approves the
 proposed tree, and never move or rename existing files as part of it.
 
 ## 7. Writing rules

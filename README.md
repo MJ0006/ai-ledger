@@ -268,7 +268,8 @@ videos/
 ├── AGENTS.md                  ← where to go for what
 ├── CONTEXT.md                 ← the whole process on one page
 ├── stages/
-│   ├── 01_research/           ← each step: CONTEXT.md (reads, does, writes, checked by) and output/
+│   ├── 01_research/           ← each step: CONTEXT.md (reads, does, writes, checked by)
+│   │   └── output/001-dosa/   ← and what it wrote, one folder per video
 │   ├── 02_write-script/       ← reads what 01 wrote
 │   └── 03_record/
 ├── _shared/                   ← style and rules that never change

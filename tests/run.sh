@@ -199,7 +199,7 @@ echo "T19 workspace creation"; newrepo t19; $INST >/dev/null; W=.ai_ledger/scrip
 ok "creates numbered steps from plain names" 'bash $W "My & Co videos" "Research!" "Write the script" "Film/Edit" && [ -f "My & Co videos/stages/02_write-the-script/CONTEXT.md" ] && [ -d "My & Co videos/stages/03_film-edit/output" ]'
 ok "names with special characters are kept as typed" 'grep -qxF "# My & Co videos" "My & Co videos/AGENTS.md"'
 bash $W vids Research Script >/dev/null
-ok "each step reads the output of the one before" 'grep -qF "\`../01_research/output/\`" vids/stages/02_script/CONTEXT.md'
+ok "each step reads the output of the one before" 'grep -qF "\`../01_research/output/<run name>/\`" vids/stages/02_script/CONTEXT.md'
 ok "no {{unfilled}} script markers left" '! grep -rq "{{" vids'
 ok "every link opens" '(cd vids && for l in $(grep -ho "](\([^)]*\))" AGENTS.md CONTEXT.md | tr -d "()]"); do [ -e "$l" ] || exit 1; done)'
 echo mine > vids/AGENTS.md
@@ -212,6 +212,7 @@ A=.agents/skills/repeat-back/SKILL.md; C=.claude/skills/repeat-back/SKILL.md
 FAKE_VIS=public $INST >/dev/null
 ok "installed for both skill folders, identical" 'cmp -s $A $C && [ -s $A ]'
 ok "every AI tool is told to repeat back and wait" 'grep -q "Repeat back, then wait" AGENTS.md && grep -q "Repeat back, then wait" CLAUDE.md && grep -q "Repeat back, then wait" .cursor/rules/ai-ledger.mdc'
+ok "rules point to the workspace guide before repeating back" 'grep -q "open the guide in section 6 before you repeat back" AGENTS.md && [ -f .ai_ledger/_templates/workspace_guide.md ]'
 ok "local mode: skill is hidden from git" '[ -z "$(git status --porcelain)" ]'
 echo "my tweak" >> $C
 ok "--update keeps a copy of a customized skill" '$INST --update >/dev/null; cmp -s $A $C && grep -q "my tweak" $C.old'

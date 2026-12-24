@@ -2,7 +2,8 @@
 
 For the AI: follow this when the user asks for a folder structure for a process they repeat, e.g.
 "make videos", "write reports", "onboard a client". The folders do the organising: numbered folders give
-the order, and each one holds a file saying what it reads, does, writes, and how it is checked.
+the order, and each one holds a file saying what it reads, does, writes, and how it is checked. Every video,
+report, or client is one **run**: it has a short name, and a folder with that name in each step's `output/`.
 
 ## 1. Is a workspace the right answer?
 
@@ -23,7 +24,21 @@ beat seven imagined ones.
 
 ## 3. Propose, then wait
 
-Show the tree and one line per step: reads, does, writes, checked by. Create nothing until the user approves.
+Show this layout with their steps, and one line per step: reads, does, writes, checked by.
+
+```
+<folder>/
+├── AGENTS.md                      where to go for what
+├── CONTEXT.md                     the whole process on one page
+├── stages/
+│   ├── 01_<step>/CONTEXT.md       what this step reads, does, writes, and how it is checked
+│   ├── 01_<step>/output/<run>/    what it wrote, one folder per run
+│   └── 02_<step>/ ...
+├── _shared/                       style and rules that never change
+└── _templates/                    a blank step to copy
+```
+
+Create nothing until the user approves.
 If you are repeating back their request anyway, put the tree in the same message, so they approve only once.
 
 ## 4. Create it

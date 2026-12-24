@@ -13,7 +13,7 @@ Do not load anything else.
 2. {what to do}
 
 ## Output
-- `output/{file name}`: {what it contains}
+- `output/<run name>/{file name}`: {what it contains}
 
 ## Check
 {Exactly one check, and who does it: a person, a command, or an AI.}
