@@ -111,12 +111,7 @@ done
 
 # 4. Activate the hooks, unless another hook setup (Husky, .git/hooks) already exists.
 #    check-setup.sh (run at the end) prints the lines to add in that case.
-HOOKS_DIR=$(cd "$TARGET" && git rev-parse --git-path hooks)
-EXISTING=$(cd "$TARGET" && for h in pre-commit pre-push post-commit; do [ -e "$HOOKS_DIR/$h" ] && echo "$h"; done || true)
-if [ -z "$(git -C "$TARGET" config --get core.hooksPath)" ] && [ -z "$EXISTING" ]; then
-  git -C "$TARGET" config core.hooksPath .githooks
-  say "set      git core.hooksPath = .githooks"
-fi
+(cd "$TARGET" && bash .ai_ledger/scripts/activate-hooks.sh)
 
 # 5. Choose where the ledger lives (local or shared) and write the AI tool rule files.
 (cd "$TARGET" && bash .ai_ledger/scripts/set-mode.sh "$MODE")

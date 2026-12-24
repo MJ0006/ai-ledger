@@ -61,8 +61,9 @@ Add `--local` to force local-only mode, or `--shared` to require a private repos
 - **Never overwrites** your files. Existing files are kept, and for `CLAUDE.md`, `AGENTS.md`, and the
   other tool files it **appends** a marked block (`<!-- ai-ledger:start -->` … `<!-- ai-ledger:end -->`).
 - Is **safe to re-run.** (To refresh an existing install with a newer version, see [Updating](#updating).)
-- Sets `git config core.hooksPath .githooks`, unless you already use Husky or another hook
-  setup. In that case it changes nothing and prints the lines to add to your existing hooks.
+- **Switches the hooks on:** Git runs a copy kept in `.git/`, which no branch can change (see
+  [Branches from people you don't know](#branches-from-people-you-dont-know)). If you already use Husky or
+  other hooks, it leaves them alone and prints the lines to add.
 - **Chooses the privacy mode** (below) and tells you which one it picked and why.
 
 ## Privacy: what gets uploaded
@@ -114,6 +115,7 @@ your-project/
 │   │   ├── sync-rules.sh     ← copy agent_directives.md into every AI tool's file
 │   │   ├── visibility.sh     ← asks GitHub/GitLab whether the repo is private
 │   │   ├── check-setup.sh    ← checks the hooks are active on this computer
+│   │   ├── activate-hooks.sh ← switches the hooks on (after cloning, or after you edit them)
 │   │   ├── index.sh          ← rebuilds index.md
 │   │   ├── new-workspace.sh  ← creates a folder structure for a repeated process
 │   │   └── archive.sh        ← moves last month's entries to archive/
@@ -327,12 +329,26 @@ reminds you. Finishing the review resets the timer (the prompt runs `date +%s > 
 
 ## Teammates and fresh clones
 
-- **Shared mode:** the ledger is in the repo. `core.hooksPath` is a local Git setting and isn't
-  cloned, so after cloning, each person runs `git config core.hooksPath .githooks`.
+- **Shared mode:** the ledger is in the repo, but Git never switches hooks on by itself after cloning, so
+  each person runs `bash .ai_ledger/scripts/activate-hooks.sh` once, and again when a teammate changes the
+  hooks (`check-setup.sh` tells you).
 - **Local mode:** nothing is in the repo, so each person runs the installer and keeps their own ledger.
 
 If someone forgets, the AI notices: before each task it runs `bash .ai_ledger/scripts/check-setup.sh`
 and tells the user how to switch the checks on.
+
+## Branches from people you don't know
+
+Switching to someone's branch replaces the files in your project with theirs. The ledger's hooks run from a
+copy in `.git/ai-ledger/`, which a branch can't change, so switching, committing, or pushing doesn't run
+their version. Three things to remember:
+
+- **Don't run `activate-hooks.sh` on such a branch.** It would copy their hooks. `check-setup.sh` warns when
+  the hooks in the project differ from your copy.
+- **Don't open an AI tool on such a branch before reading its changes.** The rules files (`AGENTS.md`,
+  `CLAUDE.md`, ...) and `.ai_ledger/scripts/` are theirs too, and your AI follows and runs them. The same
+  goes for any code in the branch, such as its tests or `npm install`.
+- **Husky and hooks you keep in `.githooks/`** run from the project folder, so a branch can still change those.
 
 ## Customizing
 
@@ -341,6 +357,7 @@ and tells the user how to switch the checks on.
 - **Rename or add headings:** update them in `.ai_ledger/_templates/code_entry.md` **and** in `REQUIRED_HEADINGS`
   at the top of `.githooks/pre-commit`. The two lists must match.
   If you rename **Request vs Result**, also update it in `.githooks/post-commit` (used for the summary).
+  After changing a hook, run `bash .ai_ledger/scripts/activate-hooks.sh`.
 
 ## Troubleshooting
 
@@ -349,10 +366,11 @@ and tells the user how to switch the checks on.
 | The AI doesn't write entries right after installing | Start a new conversation (or reload the AI tool). Rules are read when a conversation starts. |
 | An audit or review wasn't recorded | Only the code ledger is enforced by the hook. Ask the AI to add the entry to `analysis_log.md`. |
 | Commit blocked: "no valid 'Check:' line" | Add a last line to the entry: `Check: pass (what you ran)`, `Check: fail: why`, or `Check: not run: why`. |
-| Hooks don't run | Run `bash .ai_ledger/scripts/check-setup.sh`. It says exactly what's wrong. On macOS/Linux, `chmod +x .githooks/*` fixes permissions. |
-| `bash\r: No such file or directory` | The ledger hooks have Windows line endings. Delete them with `rm .githooks/pre-commit .githooks/pre-push .githooks/post-commit`, then run `git checkout -- .githooks` (shared mode) or re-run the installer (local mode). |
+| Hooks don't run | Run `bash .ai_ledger/scripts/check-setup.sh`. It says exactly what's wrong and how to fix it. |
+| `bash\r: No such file or directory` | The ledger hooks have Windows line endings. Delete them with `rm .githooks/pre-commit .githooks/pre-push .githooks/post-commit`, then run `git checkout -- .githooks` and `bash .ai_ledger/scripts/activate-hooks.sh` (shared mode) or re-run the installer (local mode). |
 | `git commit --amend` is blocked | Amending changes code, so it needs an entry too. Add a short entry (e.g. "Add missing file to previous commit"), or use `--no-verify` if the change is already logged. |
-| Local mode: ledger gone after `git clean -fdx` | `git clean -x` deletes ignored files, including the local ledger. Restore the copy kept in `.git/` (updated after every commit): `mkdir -p .ai_ledger && cp -R .git/ai-ledger-backup/. .ai_ledger/`, then re-run the installer to restore the hooks and tool files. |
+| Local mode: ledger gone after `git clean -fdx` | `git clean -x` deletes ignored files, including the local ledger. Restore the copy kept in `.git/` (updated after every commit): `mkdir -p .ai_ledger && cp -R .git/ai-ledger-backup/. .ai_ledger/`, then re-run the installer to restore the tool files. |
+| Local mode: ledger gone or replaced after switching branches | The other branch contains its own `.ai_ledger/`, which replaced yours. Switch back, then restore your copy as above. |
 | Push blocked: "older unpushed commits still contain .ai_ledger/" | You switched to local mode with unpushed commits that still contain the ledger. Follow the printed steps: they combine those commits into one that never contained it. |
 | Already using Husky or Lefthook | Add the lines the installer printed to your existing `pre-commit`, `pre-push`, and `post-commit` hooks. |
 | Push blocked: "repository is PUBLIC" | Run `bash .ai_ledger/scripts/set-mode.sh local`, commit, then push. |
@@ -378,13 +396,15 @@ entries**. If the rules or entry formats changed, your previous version is saved
 
 ## Uninstall
 
+If you use Husky or your own hooks, remove the `ai-ledger` lines from them instead of deleting the three `.git/hooks` files.
+
 ```bash
-git config --unset core.hooksPath
 git config --unset ailedger.mode
+rm -f .git/hooks/pre-commit .git/hooks/pre-push .git/hooks/post-commit
 rm -rf .ai_ledger .githooks/pre-commit .githooks/pre-push .githooks/post-commit \
        .cursor/rules/ai-ledger.mdc .windsurf/rules/ai-ledger.md \
        .agents/skills/repeat-back .claude/skills/repeat-back \
-       .git/ai-ledger-backup .git/ai-ledger-count
+       .git/ai-ledger .git/ai-ledger-backup .git/ai-ledger-count
 ```
 
 Then remove the `ai-ledger:start` … `ai-ledger:end` block from `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,

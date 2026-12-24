@@ -158,6 +158,6 @@ repository has become public. Before making it public, run:
     bash .ai_ledger/scripts/set-mode.sh local
 ================================================================================
 Next: commit the ledger files, e.g.  git add -A && git commit -m "Add AI Ledger"
-Teammates: after cloning, run  git config core.hooksPath .githooks
+Teammates: after cloning, run  bash .ai_ledger/scripts/activate-hooks.sh
 EOF
 fi

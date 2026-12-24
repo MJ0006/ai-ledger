@@ -3,7 +3,7 @@
 # Runs by itself after every commit and every archive.
 # Usage (from anywhere in the repo; on Windows use Git Bash): bash .ai_ledger/scripts/index.sh
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "${1:-$(dirname "$0")/..}"   # post-commit runs a copy of this script and passes the folder
 
 # rows <type> <log file>: "<sort key> TAB <table row>" for each entry in the file.
 rows() {

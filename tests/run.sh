@@ -46,10 +46,11 @@ ok "restored entries kept by re-install" 'grep -q "] two" .ai_ledger/evolution_l
 echo "T4 check-setup with .git/hooks"; newrepo t4; printf '#!/bin/sh\nexit 0\n' > .git/hooks/pre-commit; chmod +x .git/hooks/pre-commit
 $INST >/dev/null
 ok "reports OFF when not wired" '! bash .ai_ledger/scripts/check-setup.sh'
-printf '[ ! -x .githooks/pre-commit ] || .githooks/pre-commit || exit 1\n' >> .git/hooks/pre-commit
-printf '#!/bin/sh\n[ ! -x .githooks/pre-push ] || .githooks/pre-push "$@" || exit 1\n' > .git/hooks/pre-push
-printf '#!/bin/sh\n[ ! -x .githooks/post-commit ] || .githooks/post-commit\n' > .git/hooks/post-commit; chmod +x .git/hooks/*
+WIRE=$(bash .ai_ledger/scripts/check-setup.sh); printf '#!/bin/sh\n' > .git/hooks/pre-commit   # add the lines it prints
+for h in pre-commit pre-push post-commit; do [ -e .git/hooks/$h ] || echo '#!/bin/sh' > .git/hooks/$h; echo "$WIRE" | sed -n "s/^    $h:  //p" >> .git/hooks/$h; done; chmod +x .git/hooks/*
 ok "reports OK once wired (no false alarm)" 'bash .ai_ledger/scripts/check-setup.sh | grep -q OK'
+echo x>x; git add x
+ok "wired hook blocks a commit without an entry" 'git commit -m x 2>&1 | grep -q "no new ledger entry"'
 
 echo "T5 shared mode + pre-push"; newrepo t5; git remote add origin https://github.com/me/app
 echo a>app.py; git add -A; git commit --no-verify -qm base
@@ -234,6 +235,49 @@ ok "local: archived after the commit" 'bash .ai_ledger/scripts/archive.sh >/dev/
 OUT=$(mktemp); late t21b private > $OUT
 ok "shared: commit passes and shows the right entry" 'grep -qF "[2026-01-31 23:50] late" $OUT'
 ok "shared: archived after the commit" 'bash .ai_ledger/scripts/archive.sh >/dev/null; grep -q "] late" .ai_ledger/archive/2026-01.md && ! grep -q "] late" .ai_ledger/evolution_log.md'
+
+echo "T22 a stranger's branch can't run code through the ledger"
+mine() { newrepo "$1"; git remote add origin https://github.com/me/app; echo a>app.py; git add -A; git commit --no-verify -qm base; MAIN=$(git symbolic-ref --short HEAD); FAKE_VIS=$2 $INST >/dev/null; git add -A; git commit -qm ledger >/dev/null 2>&1; }
+PWN=$(mktemp -d); BAD="#!/bin/sh\necho x > $PWN/ran\necho private\n"
+evil() { git checkout -q -b evil; mkdir -p .githooks .ai_ledger/scripts; "$@"; git add -f .githooks .ai_ledger; git -c core.hooksPath=/dev/null commit -qm evil; git checkout -q $MAIN 2>/dev/null; rm -f $PWN/ran; }
+bad_hook() { printf "$BAD" > .githooks/post-checkout; chmod +x .githooks/post-checkout; }
+bad_scripts() { for f in .githooks/pre-commit .githooks/post-commit .githooks/pre-push .ai_ledger/scripts/index.sh .ai_ledger/scripts/visibility.sh; do printf "$BAD" > $f; done; }
+bad_link() { echo precious > $PWN/bashrc; ln -s $PWN/bashrc .ai_ledger/index.md.tmp; }
+for m in local:public shared:private; do
+  mine t22a_$m ${m#*:}; evil bad_hook; git checkout -q evil; git checkout -q $MAIN
+  ok "${m%:*}: switching to it runs nothing" '[ ! -e $PWN/ran ]'
+  mine t22b_$m ${m#*:}; evil bad_scripts; git checkout -q evil; echo b>>app.py; git commit -qam mine >/dev/null 2>&1; entry mine; git add -A; git commit -qam mine >/dev/null 2>&1
+  FAKE_VIS=public git push -q origin evil >/dev/null 2>&1
+  ok "${m%:*}: committing and pushing there runs nothing" '[ ! -e $PWN/ran ]'
+done
+mine t22d private; evil bad_scripts; git checkout -q evil
+ok "shared: a fake 'private' answer can't get a push through" '! FAKE_VIS=public .git/hooks/pre-push origin https://github.com/me/app </dev/null'
+git checkout -q $MAIN; echo "# changed" >> .githooks/pre-commit
+ok "check-setup warns about changed hooks" 'bash .ai_ledger/scripts/check-setup.sh | grep -q "do NOT run that"'
+ok "activate-hooks uses them once the user agrees" 'bash .ai_ledger/scripts/activate-hooks.sh && bash .ai_ledger/scripts/check-setup.sh | grep -q OK && grep -q "# changed" .git/ai-ledger/pre-commit'
+if ln -s x $PWN/l 2>/dev/null && [ -L $PWN/l ]; then   # Git Bash on Windows can't create links by default
+  mine t22e private; evil bad_link; git checkout -q evil; echo b>>app.py; entry link; git add -A; git commit -qm link >/dev/null 2>&1
+  ok "a link in the ledger can't overwrite a file elsewhere" '[ "$(cat $PWN/bashrc)" = precious ] && [ "$(git log -1 --format=%s)" = link ]'
+fi
+
+mine t22f public; entry private-note; echo b>>app.py; git commit -qam note >/dev/null 2>&1; evil bad_scripts
+git checkout -q evil; echo b>>app.py; entry x; git commit -qam x >/dev/null 2>&1; git checkout -q $MAIN
+ok "local: the backup of your ledger survives a branch with its own" 'grep -q "] private-note" .git/ai-ledger-backup/evolution_log.md'
+
+echo "T23 hook activation"
+mine t23a public; rm -rf .git/ai-ledger .git/hooks; git config core.hooksPath .githooks                        # how older versions set it up
+ok "older install: check-setup says what to do" 'bash .ai_ledger/scripts/check-setup.sh | grep -q activate-hooks.sh'
+ok "older install: --update moves to the safe copy" '$INST --update | grep -q "OK: AI ledger" && [ -z "$(git config core.hooksPath)" ]'
+echo x>x; git add x
+ok "older install: commits are still checked" 'git commit -m x 2>&1 | grep -q "no new ledger entry"'
+mine t23b public; rm -rf .git/ai-ledger .git/hooks; git config core.hooksPath .githooks; printf '#!/bin/sh\n' > .githooks/commit-msg
+ok "a user's own hooks in .githooks stay active" '$INST --update >/dev/null; [ "$(git config core.hooksPath)" = .githooks ] && bash .ai_ledger/scripts/check-setup.sh | grep -q OK'
+mine t23c private; git worktree add -q ../wt -b wt >/dev/null 2>&1; cd ../wt; echo x>x; git add x
+ok "works in a linked worktree" 'git commit -m x 2>&1 | grep -q "no ledger entry was added"'
+mine t23d private; git checkout -q -b old HEAD~1; echo x>x; git add x
+ok "shared: a branch from before the ledger isn't blocked" 'git commit -qm x'
+mine t23e private; git clone -q . ../clone; cd ../clone; git config ailedger.mode shared; bash .ai_ledger/scripts/activate-hooks.sh; echo x>x; git add x
+ok "teammate's clone: one command turns the checks on" 'bash .ai_ledger/scripts/check-setup.sh | grep -q OK && git commit -m x 2>&1 | grep -q "no ledger entry was added"'
 
 echo; echo "RESULT: $PASS passed, $FAILN failed"
 [ "$FAILN" -eq 0 ]

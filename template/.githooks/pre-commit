@@ -43,6 +43,11 @@ fail() {
   exit 1
 }
 
+# Shared mode: this branch is from before the ledger was added, so there is nothing to enforce.
+if [ "$MODE" != local ] && [ ! -f "$LEDGER" ] && ! git cat-file -e "HEAD:$LEDGER" 2>/dev/null; then
+  exit 0
+fi
+
 [ -f "$LEDGER" ] || fail "The ledger file $LEDGER is missing. If \`git clean -x\` deleted it, restore it: mkdir -p .ai_ledger && cp -R .git/ai-ledger-backup/. .ai_ledger/"
 
 if [ "$MODE" = local ]; then

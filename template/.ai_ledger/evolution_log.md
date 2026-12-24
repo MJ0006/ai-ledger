@@ -31,8 +31,8 @@ Matches the request.
 
 ### Justification
 One master rules file (`agent_directives.md`) is copied into each tool's auto-loaded instruction
-file, so every agent follows the same rules without manual copy-paste. A versioned hooks folder
-(`core.hooksPath`) enforces the rules at commit time for every tool and every human.
+file, so every agent follows the same rules without manual copy-paste. Git hooks enforce
+the rules at commit time for every tool and every human. Git runs a copy in `.git/`, so no branch can change them.
 
 ### Alternatives
 - Manual copy-paste of the rules into each AI tool's settings.
@@ -41,11 +41,11 @@ file, so every agent follows the same rules without manual copy-paste. A version
 
 ### Concepts
 - **Git hook:** a script Git runs automatically at certain moments. `pre-commit` runs before a commit is created, and a non-zero exit cancels the commit.
-- **`core.hooksPath`:** a Git setting that tells Git to load hooks from a folder inside the repo, so the hooks can be committed and shared.
+- **The `.git` folder:** Git's own data for this copy of the project. It is never committed, and switching branches doesn't change the hooks in it.
 - **Agent instruction files:** files like `AGENTS.md` or `CLAUDE.md` that AI coding tools read automatically at the start of every session.
 
 ### How to Verify
-- Run `git config core.hooksPath`. It should print `.githooks`.
+- Run `bash .ai_ledger/scripts/check-setup.sh`. It should print `OK`.
 - Change any code file and run `git commit`. The commit should be blocked until you add a ledger entry.
 
 Check: not run: the installer checks the hooks when it finishes and prints the result.
