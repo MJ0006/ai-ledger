@@ -2,7 +2,11 @@
 
 A drop-in kit that makes **any AI coding tool** document every change it makes:
 **what you asked**, **what it actually did**, **why**, **what else it could have done**, and
-**how to check it**. A Git hook enforces the rule, so no tool or person can skip it.
+**how to check it**. A Git hook blocks commits that have no complete entry, whichever tool wrote the code.
+
+It also makes the AI **repeat back** what it understood before it starts, record audits and reviews, write a
+**handoff** so the next chat continues where you stopped, and **create folder structures** for work you repeat.
+
 The ledger stays on your computer unless your repository is **confirmed private** (see [Privacy](#privacy-what-gets-uploaded)).
 
 ## Why this exists
@@ -20,13 +24,29 @@ The ledger fixes that by making the AI write down, for every task:
 Over time, the log becomes the project's change history and a record of how your
 requests turn into code.
 
+## What to say to your AI
+
+You talk to your AI as usual. These are the phrases AI Ledger reacts to:
+
+| Say | What happens |
+|---|---|
+| Any idea, brain dump, or request | The AI [repeats back](#repeat-back-did-it-understand-you) what it understood, then waits |
+| "OK", "yes", "go ahead" | It does the work, checks it, and writes the ledger entry |
+| "Just do it: ..." | It skips the repeat back this once |
+| "Do a security check", "review the UX" | It records its findings in the [analysis log](#audits-reviews-and-handoffs) |
+| "Handoff", "close the chat", or "completed" | It writes down where the work stands |
+| "Where were we?" (in a new chat) | It continues from the last handoff |
+| "Create a folder structure for ..." | It proposes [folders for your steps](#creating-a-folder-structure), and creates them after your OK |
+| "Follow `.ai_ledger/review_prompt.md`" | It [reviews the whole ledger](#the-self-improving-loop) for repeated problems |
+
 ---
 
 ## Install
 
 You need **Git**. Nothing else (no Node, no Python).
 
-Works with **existing projects** and **new ones**. For a new project, create its folder and run
+Works with **any project that uses Git**: websites, apps, scripts, data work, writing. It doesn't depend on
+the language or framework, and it works with **existing projects** and **new ones**. For a new project, create its folder and run
 `git init` inside it first. If you forget, the installer stops and tells you, without changing anything.
 
 **macOS / Linux**
@@ -261,25 +281,26 @@ is missing, ask the AI to add it.
 
 ## Creating a folder structure
 
-For a process you repeat (making videos, writing reports, onboarding clients), tell your AI:
+This is optional, and separate from the ledger. For any process you repeat (weekly reports, client onboarding,
+blog posts, product releases, videos), tell your AI:
 **"Create a folder structure for ..."**. It asks a few questions about your steps, shows you the proposed
-folders, and creates them only after you approve:
+folders, and creates them only after you approve. For example, for weekly reports:
 
 ```
-videos/
+reports/
 ├── AGENTS.md                  ← where to go for what
 ├── CONTEXT.md                 ← the whole process on one page
 ├── stages/
-│   ├── 01_research/           ← each step: CONTEXT.md (reads, does, writes, checked by)
-│   │   └── output/001-dosa/   ← and what it wrote, one folder per video
-│   ├── 02_write-script/       ← reads what 01 wrote
-│   └── 03_record/
+│   ├── 01_collect-data/       ← each step: CONTEXT.md (reads, does, writes, checked by)
+│   │   └── output/week-01/    ← and what it wrote, one folder per report
+│   ├── 02_write/              ← reads what 01 wrote
+│   └── 03_review/
 ├── _shared/                   ← style and rules that never change
 └── _templates/                ← a blank step to copy
 ```
 
 Any AI tool can then open the folder and do the next step, because the instructions are in the files. You can
-also run it yourself: `bash .ai_ledger/scripts/new-workspace.sh videos "Research" "Write script" "Record"`.
+also run it yourself: `bash .ai_ledger/scripts/new-workspace.sh reports "Collect data" "Write" "Review"`.
 It never overwrites a folder that has files in it, and nothing is created when you install AI Ledger.
 
 ## Learning from the ledger
@@ -388,7 +409,15 @@ git -C ai-ledger pull
 ./ai-ledger/install.sh --update path/to/your/project
 ```
 
-Or, inside your project: `curl -fsSL https://raw.githubusercontent.com/MJ0006/ai-ledger/main/install.sh | bash -s -- --update`
+On Windows (PowerShell), the second line is `.\ai-ledger\install.ps1 --update path\to\your\project`.
+
+Or, inside your project (on Windows, in **Git Bash**):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MJ0006/ai-ledger/main/install.sh | bash -s -- --update
+```
+
+Then start a new conversation in your AI tool, so it loads the new rules.
 
 It refreshes the hooks, scripts, and rules, keeps your current mode, and **never touches your ledger
 entries**. If the rules or entry formats changed, your previous version is saved next to the new one with

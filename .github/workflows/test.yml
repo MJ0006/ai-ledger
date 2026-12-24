@@ -48,6 +48,14 @@ jobs:
           }
           if (-not (Test-Path (Join-Path $proj ".git\hooks\pre-commit"))) { throw "hooks not activated" }
           if ((git -C $proj config ailedger.mode) -ne "local") { throw "mode is not local" }
+      - name: --update refreshes the rules
+        run: |
+          $proj = Join-Path $env:RUNNER_TEMP "proj"
+          $rules = Join-Path $proj ".ai_ledger\agent_directives.md"
+          "old rules" | Out-File $rules
+          .\install.ps1 --update $proj
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 --update failed" }
+          if (-not (Select-String -Quiet "Repeat back, then wait" $rules)) { throw "--update was ignored" }
       - name: The hook blocks a commit without a ledger entry
         run: |
           $proj = Join-Path $env:RUNNER_TEMP "proj"
