@@ -3,13 +3,13 @@
 # bash to run hooks, so nothing extra needs to be installed.
 #
 # Usage:
-#   .\install.ps1 [--local | --shared] [path\to\your\project]
+#   .\install.ps1 [--local | --shared] [--update] [path\to\your\project]
 #   irm https://raw.githubusercontent.com/MJ0006/ai-ledger/main/install.ps1 | iex
 #
 # Everything runs inside a script block, so settings don't leak into your session when piped to iex.
 & {
     $ErrorActionPreference = "Stop"
-    $Mode = @($args | Where-Object { $_ -in @("--local", "--shared") })
+    $Options = @($args | Where-Object { $_ -in @("--local", "--shared", "--update") })
     $Target = @($args | Where-Object { $_ -notlike "--*" }) + "." | Select-Object -First 1
     $RepoUrl = "https://github.com/MJ0006/ai-ledger.git"
 
@@ -33,7 +33,7 @@
             $installer = Join-Path $tmp "install.sh"
         }
         $targetPath = (Resolve-Path $Target).Path -replace '\\', '/'
-        & $bash ($installer -replace '\\', '/') @Mode $targetPath
+        & $bash ($installer -replace '\\', '/') @Options $targetPath
         if ($LASTEXITCODE -ne 0) { throw "Installation failed (exit code $LASTEXITCODE)." }
     } finally {
         if ($tmp -and (Test-Path $tmp)) { Remove-Item -Recurse -Force $tmp }
