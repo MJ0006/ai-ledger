@@ -240,7 +240,7 @@ only when you say OK.
 
 - **Skip it once:** say "just do it". **Skip it for the rest of the chat:** say "stop repeating back".
 - **Switch it off for good:** delete step 4 of section 1 in `.ai_ledger/agent_directives.md`, run
-  `bash .ai_ledger/scripts/sync-rules.sh`, and delete the two `repeat-back` folders.
+  `bash .ai_ledger/scripts/sync-rules.sh`, and delete the two `repeat-back` folders. (`--update` adds them back.)
 
 ## Audits, reviews, and handoffs
 

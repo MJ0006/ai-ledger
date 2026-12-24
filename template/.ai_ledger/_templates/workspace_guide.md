@@ -24,6 +24,7 @@ beat seven imagined ones.
 ## 3. Propose, then wait
 
 Show the tree and one line per step: reads, does, writes, checked by. Create nothing until the user approves.
+If you are repeating back their request anyway, put the tree in the same message, so they approve only once.
 
 ## 4. Create it
 

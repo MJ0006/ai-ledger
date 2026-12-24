@@ -75,8 +75,8 @@ done
 echo "$ADDED" | tr -d '*`\r' | grep -qiE '^[ >-]*Check: *(pass|(fail(ed)?|not run)[: (-]+[^[:space:]:(-])' \
   || fail "The new ledger entry has no valid 'Check:' line (fail and not run need a reason)."
 
-# Paths the entry lists under "Files".
-CLAIMED=$(echo "$ADDED" | grep -E '^- \*\*Files:\*\*' | grep -o '`[^`]*`' | tr -d '`')
+# Paths the entry lists under "Files", without a leading ./ or line numbers (app.py:10-20).
+CLAIMED=$(echo "$ADDED" | grep -E '^- \*\*Files:\*\*' | grep -o '`[^`]*`' | tr -d '`' | sed 's|^\./||; s/:[0-9][0-9:,-]*$//')
 
 # Soft check: warn (don't block) about staged files the new entry never mentions, by name or by folder.
 while IFS= read -r f; do

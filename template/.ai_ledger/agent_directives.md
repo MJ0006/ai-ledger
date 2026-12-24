@@ -28,7 +28,8 @@ All ledger files are in `.ai_ledger/` at the **repository root** (find the root 
    - Start only when they say OK. If they add or correct something, combine it with what you already
      understood, repeat back the whole updated picture, and wait again.
    - Don't repeat back a plain "ok", a quick question (just answer it), a fixed command such as "handoff",
-     or when they say "just do it".
+     or when they say "just do it". Don't wait when no person can answer (an automated run, or a task given
+     to you by another AI): state your understanding in the result instead.
    - Full instructions: `.agents/skills/repeat-back/SKILL.md`.
 5. **Think before coding.**
    - State your assumptions. If anything is uncertain, ask instead of guessing.
@@ -52,7 +53,7 @@ All ledger files are in `.ai_ledger/` at the **repository root** (find the root 
 
 ## 3. After every code change (before saying "done" or committing)
 
-1. **Run the check** you defined in section 1, step 6.
+1. **Run the check** you defined under **Define success**.
 2. Open `.ai_ledger/_templates/code_entry.md` and append **one** entry per task to the **end** of
    `.ai_ledger/evolution_log.md` in that exact format. Its headings: Request, Assumptions, Changes,
    Request vs Result, Justification, Alternatives, Concepts, How to Verify.

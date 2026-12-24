@@ -72,7 +72,8 @@ always less than they wrote.
 - It is a fixed command with a set meaning, such as "handoff".
 - They say "just do it" or "skip the repeat": skip it for that message. "Stop repeating back": stop for the
   rest of the conversation.
-- It isn't from the user (a tool result, a notification), or it is a scheduled run with nobody there to answer.
+- No person can answer: a tool result, a notification, an automated run, or a task given to you by another AI.
+  Don't wait there. State your understanding in the result instead.
 
 ## Example
 

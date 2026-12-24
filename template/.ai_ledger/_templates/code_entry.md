@@ -38,7 +38,7 @@ Check: <pass (what you ran and what it showed) | fail: why | not run: why>
 
 - **Files:** only files this change really touched, with paths from the repository root. The hook warns
   about any listed file that is not in the commit.
-- **Request:** quote the user's words exactly. Do not paraphrase.
+- **Request:** quote the user's words exactly, including what they added or corrected. Do not paraphrase.
 - **Request vs Result:** be honest. This section shows the user where their intent and your output
   diverged. Never hide a deviation.
 - **Alternatives:** list the viable alternatives only. Do NOT spend tokens explaining why they were rejected.

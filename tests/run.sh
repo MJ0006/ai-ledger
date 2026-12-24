@@ -170,6 +170,8 @@ echo d>>src/one.js; echo n > "src/pages/[id].js"; git mv old.txt new.txt; git ad
 ok "folders, brackets, and both sides of a rename are quiet" '! claim c "\`src/\`, \`src/pages/[id].js\`, \`old.txt\`, \`new.txt\`, \`.ai_ledger/evolution_log.md\`" | grep -q "does not change it"'
 echo f>>src/one.js; echo f>>app.py; git add src app.py
 ok "a listed folder covers its files, but not others" 'claim c2 "\`src/\`" > out.txt; grep -q "app.py. is staged but not mentioned" out.txt && ! grep -q "one.js" out.txt'
+echo g>>app.py; git add app.py
+ok "./ and line numbers in a listed path are quiet" '! claim c3 "\`./app.py\`, \`app.py:10-20\`" | grep -q "does not change it"'
 echo e>>app.py; git add app.py
 ok "warns about a folder with no changes" 'claim d "\`app.py\`, \`docs/\`" | grep -q "lists .docs/."'
 
@@ -182,7 +184,7 @@ ok "rebuilt after a commit, shows Differs and fail" 'grep -q "code | Login / for
 ok "shared mode: never committed, never makes git status dirty" '! git ls-files --error-unmatch $I && ! git status --porcelain | grep -q index.md'
 printf '\n## [2026-09-10 10:00] Old audit\n### Request\n> audit\n### Request vs Result\nMatches, except the footer.\n' >> .ai_ledger/analysis_log.md
 printf '\n## [2026-08-01] Undated time\n### Request vs Result\nMatches the request.\nCheck: pass\n' >> .ai_ledger/evolution_log.md
-bash .ai_ledger/scripts/archive.sh >/dev/null
+git add -A; git commit --no-verify -qm entries >/dev/null 2>&1; bash .ai_ledger/scripts/archive.sh >/dev/null
 ok "archived entries stay in the index with the right link" 'grep "Old audit" $I | grep -q "archive/analysis/2026-09.md" && grep "Undated time" $I | grep -q "archive/2026-08.md"'
 ok "\"Matches, except...\" is shown as Differs" 'grep "Old audit" $I | grep -q "Differs"'
 ok "newest first" '[ "$(grep -n "Old audit" $I | cut -d: -f1)" -lt "$(grep -n "Undated time" $I | cut -d: -f1)" ]'
@@ -220,6 +222,17 @@ FAKE_VIS=private $INST >/dev/null; git add -A
 ok "shared mode: skill is committed, install entry lists every file" '! git commit -qm ledger 2>&1 | grep -q "Ledger warning" && git ls-files --error-unmatch $A $C'
 FAKE_VIS=public bash .ai_ledger/scripts/set-mode.sh local >/dev/null; git commit -qm local >/dev/null 2>&1
 ok "switching to local untracks the skill but keeps it on disk" '[ -z "$(git ls-files .agents .claude)" ] && [ -f $A ] && [ -f $C ]'
+
+echo "T21 entry written last month, committed this month"
+late() { newrepo "$1"; git remote add origin https://github.com/me/app; echo a>app.py; git add -A; git commit --no-verify -qm base
+  FAKE_VIS=$2 $INST >/dev/null; git add -A; git commit -qm ledger >/dev/null 2>&1; echo b>>app.py; entry late; subst 's/^## \[.*\] late$/## [2026-01-31 23:50] late/' .ai_ledger/evolution_log.md
+  bash .ai_ledger/scripts/archive.sh >/dev/null; git add -A; git commit -m late 2>&1; }
+OUT=$(mktemp); late t21a public > $OUT
+ok "local: commit passes and shows the right entry" 'grep -qF "[2026-01-31 23:50] late" $OUT'
+ok "local: archived after the commit" 'bash .ai_ledger/scripts/archive.sh >/dev/null; grep -q "] late" .ai_ledger/archive/2026-01.md && ! grep -q "] late" .ai_ledger/evolution_log.md'
+OUT=$(mktemp); late t21b private > $OUT
+ok "shared: commit passes and shows the right entry" 'grep -qF "[2026-01-31 23:50] late" $OUT'
+ok "shared: archived after the commit" 'bash .ai_ledger/scripts/archive.sh >/dev/null; grep -q "] late" .ai_ledger/archive/2026-01.md && ! grep -q "] late" .ai_ledger/evolution_log.md'
 
 echo; echo "RESULT: $PASS passed, $FAILN failed"
 [ "$FAILN" -eq 0 ]
