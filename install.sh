@@ -66,25 +66,31 @@ fi
 #    (Our hooks are recognised by their header line "# AI ... Ledger:", which every version has.
 #    A user's own hook, even one with our checks merged in, is never treated as ours.)
 HOOK_MARK='^# AI [A-Za-z ]*Ledger:'
+# is_ours <path in project> <file>: false for a user's own hook, or own skill with the same name.
+is_ours() {
+  case "$1" in
+    .githooks/*)                   grep -qE "$HOOK_MARK" "$2" ;;
+    .agents/skills/*|.claude/skills/*) grep -q "^  source: ai-ledger" "$2" ;;
+  esac
+}
 DATE=$(date '+%Y-%m-%d %H:%M')
 (cd "$TEMPLATE" && find . -type f | sed 's|^\./||') | while IFS= read -r rel; do
   dest="$TARGET/$rel"
   if [ -e "$dest" ]; then
     # --update: refresh AI Ledger's own files. The user's records (logs, handoff) are never replaced.
     case "$rel" in .ai_ledger/evolution_log.md|.ai_ledger/analysis_log.md|.ai_ledger/handoff.md) USER_DATA=1 ;; *) USER_DATA=0 ;; esac
-    if [ "$UPDATE" = 1 ] && [ "$USER_DATA" = 0 ] && ! cmp -s "$TEMPLATE/$rel" "$dest" \
-       && { [ "${rel#.githooks/}" = "$rel" ] || grep -qE "$HOOK_MARK" "$dest"; }; then
-      if [ "$rel" = ".ai_ledger/agent_directives.md" ]; then
+    if [ "$UPDATE" = 1 ] && [ "$USER_DATA" = 0 ] && ! cmp -s "$TEMPLATE/$rel" "$dest" && is_ours "$rel" "$dest"; then
+      case "$rel" in .ai_ledger/agent_directives.md|.ai_ledger/_templates/*|*/skills/*)   # files people customize
         cp "$dest" "$dest.old"
-        warn "The rules were updated. Your previous rules are saved as $rel.old: if you had customized them,"
-        warn "re-apply your changes, otherwise delete that file."
-      fi
+        warn "$rel was updated. Your previous version is saved as $rel.old:"
+        warn "if you had customized it, re-apply your changes, otherwise delete that file." ;;
+      esac
       cp "$TEMPLATE/$rel" "$dest"
       say "updated  $rel"
       continue
     fi
     say "kept     $rel (already exists)"
-    if [ "${rel#.githooks/}" != "$rel" ] && ! grep -qE "$HOOK_MARK" "$dest"; then
+    if [ "${rel#.githooks/}" != "$rel" ] && ! is_ours "$rel" "$dest"; then
       warn "Your existing $rel is not the ledger hook. Merge in the checks from"
       warn "template/$rel in the AI Ledger repo."
     fi
@@ -105,15 +111,11 @@ done
 
 # 4. Activate the hooks, unless another hook setup (Husky, .git/hooks) already exists.
 #    check-setup.sh (run at the end) prints the lines to add in that case.
-HOOKS_DIR=$(cd "$TARGET" && git rev-parse --git-path hooks)
-EXISTING=$(cd "$TARGET" && for h in pre-commit pre-push post-commit; do [ -e "$HOOKS_DIR/$h" ] && echo "$h"; done || true)
-if [ -z "$(git -C "$TARGET" config --get core.hooksPath)" ] && [ -z "$EXISTING" ]; then
-  git -C "$TARGET" config core.hooksPath .githooks
-  say "set      git core.hooksPath = .githooks"
-fi
+(cd "$TARGET" && bash .ai_ledger/scripts/activate-hooks.sh)
 
 # 5. Choose where the ledger lives (local or shared) and write the AI tool rule files.
 (cd "$TARGET" && bash .ai_ledger/scripts/set-mode.sh "$MODE")
+bash "$TARGET/.ai_ledger/scripts/index.sh"
 echo ""
 (cd "$TARGET" && bash .ai_ledger/scripts/check-setup.sh) || true
 echo ""

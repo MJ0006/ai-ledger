@@ -52,7 +52,7 @@ if [ "$MODE" = local ]; then
 fi
 
 # Shared mode: the ledger is pushed, so the remote must be private. Re-checked on every push.
-VIS=$(bash .ai_ledger/scripts/visibility.sh "$REMOTE_URL" 2>/dev/null)
+VIS=$(bash "$(git rev-parse --git-common-dir)/ai-ledger/visibility.sh" "$REMOTE_URL" 2>/dev/null)   # the copy no branch can change
 case "$VIS" in
   private) exit 0 ;;
   public)

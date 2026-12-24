@@ -46,7 +46,7 @@ jobs:
           foreach ($f in ".ai_ledger\evolution_log.md", ".githooks\pre-commit", "CLAUDE.md", "AGENTS.md") {
             if (-not (Test-Path (Join-Path $proj $f))) { throw "missing $f" }
           }
-          if ((git -C $proj config core.hooksPath) -ne ".githooks") { throw "hooks not activated" }
+          if (-not (Test-Path (Join-Path $proj ".git\hooks\pre-commit"))) { throw "hooks not activated" }
           if ((git -C $proj config ailedger.mode) -ne "local") { throw "mode is not local" }
       - name: The hook blocks a commit without a ledger entry
         run: |

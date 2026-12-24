@@ -57,6 +57,9 @@ if [ "$MODE" = local ]; then
   for h in pre-commit pre-push post-commit; do
     if grep -qsE '^# AI [A-Za-z ]*Ledger:' ".githooks/$h"; then PATHS+=(".githooks/$h"); fi
   done
+  for d in .agents .claude; do
+    if grep -qs "^  source: ai-ledger" "$d/skills/repeat-back/SKILL.md"; then PATHS+=("$d/skills/repeat-back"); fi
+  done
   for f in "${TOOL_FILES[@]}"; do
     if [ -f "$f" ] && ! has_user_content "$f"; then PATHS+=("$f"); fi
   done
@@ -123,6 +126,8 @@ Matches the request. Copies pushed in earlier commits are still in the repositor
 
 ### How to Verify
 Run \`git ls-files .ai_ledger\`. It prints nothing. Run \`git status\`. No ledger files are listed.
+
+Check: pass (git reports no tracked ledger files)
 EOF
     echo ""
     echo "Ledger files were removed from the repository (they are still on disk). Commit that now:"
@@ -153,6 +158,6 @@ repository has become public. Before making it public, run:
     bash .ai_ledger/scripts/set-mode.sh local
 ================================================================================
 Next: commit the ledger files, e.g.  git add -A && git commit -m "Add AI Ledger"
-Teammates: after cloning, run  git config core.hooksPath .githooks
+Teammates: after cloning, run  bash .ai_ledger/scripts/activate-hooks.sh
 EOF
 fi

@@ -39,5 +39,21 @@ archive() {
 }
 
 [ -f "$ROOT/.ai_ledger/evolution_log.md" ] || { echo "Ledger not found: $ROOT/.ai_ledger/evolution_log.md" >&2; exit 1; }
-archive "$ROOT/.ai_ledger/evolution_log.md" "$ROOT/.ai_ledger/archive"          "AI Ledger Archive"
-archive "$ROOT/.ai_ledger/analysis_log.md"  "$ROOT/.ai_ledger/archive/analysis" "Analysis Log Archive"
+
+# An entry that isn't committed yet must stay in the log, or the commit hook can't find it.
+pending() {
+  cd "$ROOT"
+  if [ "$(git config --get ailedger.mode)" = local ]; then
+    [ "$(cat .ai_ledger/evolution_log.md .ai_ledger/archive/*.md 2>/dev/null | grep -cE '^## \[[0-9]{4}-')" -gt \
+      "$(cat "$(git rev-parse --git-path ai-ledger-count)" 2>/dev/null || echo 0)" ]
+  else
+    ! git diff --quiet HEAD -- .ai_ledger/evolution_log.md 2>/dev/null
+  fi
+}
+if (pending); then
+  echo "evolution_log.md has an entry that isn't committed yet. Its older months are archived after the commit."
+else
+  archive "$ROOT/.ai_ledger/evolution_log.md" "$ROOT/.ai_ledger/archive" "AI Ledger Archive"
+fi
+archive "$ROOT/.ai_ledger/analysis_log.md" "$ROOT/.ai_ledger/archive/analysis" "Analysis Log Archive"
+bash "$ROOT/.ai_ledger/scripts/index.sh"
