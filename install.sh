@@ -74,11 +74,11 @@ DATE=$(date '+%Y-%m-%d %H:%M')
     case "$rel" in .ai_ledger/evolution_log.md|.ai_ledger/analysis_log.md|.ai_ledger/handoff.md) USER_DATA=1 ;; *) USER_DATA=0 ;; esac
     if [ "$UPDATE" = 1 ] && [ "$USER_DATA" = 0 ] && ! cmp -s "$TEMPLATE/$rel" "$dest" \
        && { [ "${rel#.githooks/}" = "$rel" ] || grep -qE "$HOOK_MARK" "$dest"; }; then
-      if [ "$rel" = ".ai_ledger/agent_directives.md" ]; then
+      case "$rel" in .ai_ledger/agent_directives.md|.ai_ledger/_templates/*)   # files people customize
         cp "$dest" "$dest.old"
-        warn "The rules were updated. Your previous rules are saved as $rel.old: if you had customized them,"
-        warn "re-apply your changes, otherwise delete that file."
-      fi
+        warn "$rel was updated. Your previous version is saved as $rel.old:"
+        warn "if you had customized it, re-apply your changes, otherwise delete that file." ;;
+      esac
       cp "$TEMPLATE/$rel" "$dest"
       say "updated  $rel"
       continue
@@ -114,6 +114,7 @@ fi
 
 # 5. Choose where the ledger lives (local or shared) and write the AI tool rule files.
 (cd "$TARGET" && bash .ai_ledger/scripts/set-mode.sh "$MODE")
+bash "$TARGET/.ai_ledger/scripts/index.sh"
 echo ""
 (cd "$TARGET" && bash .ai_ledger/scripts/check-setup.sh) || true
 echo ""

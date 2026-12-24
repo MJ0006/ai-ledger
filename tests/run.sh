@@ -13,7 +13,7 @@ chmod +x $STUB/curl; export PATH="$STUB:$PATH"; INST="$REPO_ROOT/install.sh"
 PASS=0; FAILN=0
 ok()   { if eval "$2" >/dev/null 2>&1; then echo "  PASS  $1"; PASS=$((PASS+1)); else echo "  FAIL  $1"; FAILN=$((FAILN+1)); fi; }
 newrepo() { local d=$(mktemp -d)/$1; mkdir -p $d && cd $d && git init -q -b main && git config user.email t@t && git config user.name t; }
-entry() { printf '\n## [2026-11-01 10:%02d] %s\n- **Files:** `app.py`\n### Request\n> r\n### Assumptions\nNone.\n### Changes\n- c\n### Request vs Result\nMatches the request.\n### Justification\nj\n### Alternatives\n- a\n### Concepts\nN/A\n### How to Verify\nv\n' "$((RANDOM%60))" "$1" >> .ai_ledger/evolution_log.md; }
+entry() { printf '\n## [2026-11-01 10:%02d] %s\n- **Files:** `app.py`\n### Request\n> r\n### Assumptions\nNone.\n### Changes\n- c\n### Request vs Result\nMatches the request.\n### Justification\nj\n### Alternatives\n- a\n### Concepts\nN/A\n### How to Verify\nv\n\nCheck: %s\n' "$((RANDOM%60))" "$1" "${2:-pass (ran it)}" >> .ai_ledger/evolution_log.md; }
 subst() { sed "$1" "$2" > "$2.tmp" && mv "$2.tmp" "$2"; }   # in-place edit that works on GNU and BSD sed
 pp() { echo "refs/heads/main $(git rev-parse HEAD) refs/heads/main ${1:-0000000000000000000000000000000000000000}" | .githooks/pre-push origin "${2:-https://github.com/me/app}"; }
 
@@ -101,7 +101,7 @@ ok "no files created" '[ ! -e .ai_ledger ] && [ -z "$(git config core.hooksPath)
 echo "T10 re-run, Husky, archive"; newrepo t10; $INST >/dev/null; $INST >/dev/null
 ok "exclude block not duplicated" '[ "$(grep -c ai-ledger:start .git/info/exclude)" = 1 ]'
 ok "rules block not duplicated" '[ "$(grep -c ai-ledger:start AGENTS.md)" = 1 ]'
-subst 's/^## \[2026-11-01/## [2026-09-15/' .ai_ledger/evolution_log.md
+subst 's/^## \[[0-9]*-[0-9]*-[0-9]*/## [2026-09-15/' .ai_ledger/evolution_log.md
 ok "archive moves old month" 'bash .ai_ledger/scripts/archive.sh | grep -q "Archived 1 entry" && [ -f .ai_ledger/archive/2026-09.md ]'
 newrepo t10b; git config core.hooksPath .husky
 ok "husky: hooksPath untouched, lines printed" '$INST | grep -q "pre-push:" && [ "$(git config core.hooksPath)" = .husky ]'
@@ -122,7 +122,7 @@ ok "old rules saved with the custom line" 'grep -q "my custom rule" .ai_ledger/a
 ok "rules replaced with current version" 'cmp -s .ai_ledger/agent_directives.md "$REPO_ROOT/template/.ai_ledger/agent_directives.md"'
 ok "ledger entries kept" 'grep -q "] keepme" .ai_ledger/evolution_log.md'
 ok "mode stays shared" '[ "$(git config ailedger.mode)" = shared ]'
-ok "AI tool files carry the new rules" 'grep -q "### Assumptions" CLAUDE.md'
+ok "AI tool files carry the new rules" 'grep -q "_templates/code_entry.md" CLAUDE.md'
 
 echo "T13 analysis log and handoff"; newrepo t13; echo a>app.py; git add -A; git commit --no-verify -qm base
 $INST >/dev/null
@@ -145,6 +145,65 @@ ok "user hook is not hidden from git in local mode" '! grep -qx "/.githooks/pre-
 newrepo t14b; git remote add origin https://github.com/me/app
 printf '.githooks/* text eol=lf\n*.png binary\n' > .gitattributes; git add .gitattributes; git commit --no-verify -qm base
 ok "user's own .gitattributes rule survives a local install" 'FAKE_VIS=public $INST >/dev/null 2>&1; grep -qx ".githooks/\* text eol=lf" .gitattributes && [ -z "$(git status --porcelain)" ]'
+
+echo "T15 Check line"; newrepo t15; echo a>app.py; git add -A; git commit --no-verify -qm base; $INST >/dev/null
+L=.ai_ledger/evolution_log.md; cp $L $L.keep
+try() { cp $L.keep $L; echo "$RANDOM$RANDOM" >> app.py; git add app.py; entry "$1" "$2"; git commit -qm x 2>&1; local r=$?; grep -cE '^## \[[0-9]{4}-' $L.keep > .git/ai-ledger-count; return $r; }
+ok "pass accepted"                         'try a "pass (npm test: 3 passed)"'
+ok "fail with a reason accepted"           'try b "fail: test 2 times out"'
+ok "not run with a reason accepted"        'try c "not run: needs a phone"'
+ok "bold and bullet formatting accepted"   'cp $L.keep $L; echo z>>app.py; git add app.py; entry d; subst "s/^Check: /- **Check:** /" $L; git commit -qm x; r=$?; grep -cE "^## \[[0-9]{4}-" $L.keep > .git/ai-ledger-count; [ $r = 0 ]'
+ok "fail without a reason blocked"         '! try e "fail"'
+ok "failed without a reason blocked"       '! try e2 "failed"'
+ok "not run without a reason blocked"      '! try f "not run:"'
+ok "unfilled placeholder blocked"          '! try g "<pass (what you ran) | fail: why | not run: why>"'
+ok "missing line blocked, and says so"     'cp $L.keep $L; echo y>>app.py; git add app.py; entry h; subst "/^Check:/d" $L; git commit -qm x 2>&1 | grep -q "no valid .Check:. line"'
+ok "summary after the commit shows the check" 'try i "fail: known bug" | grep -q "^Check: fail: known bug"'
+
+echo "T16 false-claim warning"; newrepo t16; mkdir -p src/pages; echo a>app.py; echo a>src/one.js; echo a>old.txt; git add -A; git commit --no-verify -qm base; $INST >/dev/null
+claim() { entry "$1"; subst "s|^- \*\*Files:\*\* \`app.py\`\$|- **Files:** $2|" .ai_ledger/evolution_log.md; git commit -qm "$1" 2>&1; }
+echo 1>>app.py; echo b>>app.py; git add app.py
+ok "warns about a file the commit does not change" 'claim a "\`app.py\`, \`src/never.js\`" | grep -q "lists .src/never.js."'
+echo c>>app.py; git add app.py
+ok "commit is not blocked by the warning, and honest entries are quiet" 'claim b "\`app.py\`" > out.txt; ! grep -q "does not change it" out.txt && [ "$(git log -1 --format=%s)" = b ]'
+echo d>>src/one.js; echo n > "src/pages/[id].js"; git mv old.txt new.txt; git add src
+ok "folders, brackets, and both sides of a rename are quiet" '! claim c "\`src/\`, \`src/pages/[id].js\`, \`old.txt\`, \`new.txt\`, \`.ai_ledger/evolution_log.md\`" | grep -q "does not change it"'
+echo f>>src/one.js; echo f>>app.py; git add src app.py
+ok "a listed folder covers its files, but not others" 'claim c2 "\`src/\`" > out.txt; grep -q "app.py. is staged but not mentioned" out.txt && ! grep -q "one.js" out.txt'
+echo e>>app.py; git add app.py
+ok "warns about a folder with no changes" 'claim d "\`app.py\`, \`docs/\`" | grep -q "lists .docs/."'
+
+echo "T17 index"; newrepo t17; git remote add origin https://github.com/me/app; echo a>app.py; git add -A; git commit --no-verify -qm base
+FAKE_VIS=private $INST >/dev/null; I=.ai_ledger/index.md
+ok "created by the installer" 'grep -q "AI Ledger installed" $I'
+git add -A; git commit -qm ledger >/dev/null 2>&1
+echo b>>app.py; entry "Login | form" "fail: flaky"; subst 's/^Matches the request\.$/Differs: also added a header./' .ai_ledger/evolution_log.md; git add -A; git commit -qm b >/dev/null 2>&1
+ok "rebuilt after a commit, shows Differs and fail" 'grep -q "code | Login / form | \*\*Differs\*\* | \*\*fail\*\* | \[open\](evolution_log.md)" $I'
+ok "shared mode: never committed, never makes git status dirty" '! git ls-files --error-unmatch $I && ! git status --porcelain | grep -q index.md'
+printf '\n## [2026-09-10 10:00] Old audit\n### Request\n> audit\n### Request vs Result\nMatches, except the footer.\n' >> .ai_ledger/analysis_log.md
+printf '\n## [2026-08-01] Undated time\n### Request vs Result\nMatches the request.\nCheck: pass\n' >> .ai_ledger/evolution_log.md
+bash .ai_ledger/scripts/archive.sh >/dev/null
+ok "archived entries stay in the index with the right link" 'grep "Old audit" $I | grep -q "archive/analysis/2026-09.md" && grep "Undated time" $I | grep -q "archive/2026-08.md"'
+ok "\"Matches, except...\" is shown as Differs" 'grep "Old audit" $I | grep -q "Differs"'
+ok "newest first" '[ "$(grep -n "Old audit" $I | cut -d: -f1)" -lt "$(grep -n "Undated time" $I | cut -d: -f1)" ]'
+ok "every link in the index and catalog opens" '(cd .ai_ledger && for l in $(grep -ho "](\([^)]*\))" index.md README.md | tr -d "()]" | sort -u); do [ -e "$l" ] || exit 1; done)'
+
+echo "T18 --update keeps a copy of customized entry formats"; newrepo t18; $INST >/dev/null
+echo "my heading" >> .ai_ledger/_templates/code_entry.md
+ok "previous format saved as .old" '$INST --update | grep -q "code_entry.md was updated" && grep -q "my heading" .ai_ledger/_templates/code_entry.md.old'
+ok "hook headings match the entry format" '[ "$(sed -n "s/^REQUIRED_HEADINGS=(\(.*\))$/\1/p" .githooks/pre-commit | tr -d "\"" | sed "s/ //g")" = "$(sed -n "s/^### //p" .ai_ledger/_templates/code_entry.md | tr -d " \n")" ]'
+
+echo "T19 workspace creation"; newrepo t19; $INST >/dev/null; W=.ai_ledger/scripts/new-workspace.sh
+ok "creates numbered steps from plain names" 'bash $W "My & Co videos" "Research!" "Write the script" "Film/Edit" && [ -f "My & Co videos/stages/02_write-the-script/CONTEXT.md" ] && [ -d "My & Co videos/stages/03_film-edit/output" ]'
+ok "names with special characters are kept as typed" 'grep -qxF "# My & Co videos" "My & Co videos/AGENTS.md"'
+bash $W vids Research Script >/dev/null
+ok "each step reads the output of the one before" 'grep -qF "\`../01_research/output/\`" vids/stages/02_script/CONTEXT.md'
+ok "no {{unfilled}} script markers left" '! grep -rq "{{" vids'
+ok "every link opens" '(cd vids && for l in $(grep -ho "](\([^)]*\))" AGENTS.md CONTEXT.md | tr -d "()]"); do [ -e "$l" ] || exit 1; done)'
+echo mine > vids/AGENTS.md
+ok "never overwrites an existing folder" '! bash $W vids A B && [ "$(cat vids/AGENTS.md)" = mine ]'
+ok "a bad step name changes nothing" '! bash $W other Good "???" && [ ! -e other ]'
+ok "nothing is created on install" 'newrepo t19b; $INST >/dev/null; [ ! -e stages ] && [ ! -e _shared ]'
 
 echo; echo "RESULT: $PASS passed, $FAILN failed"
 [ "$FAILN" -eq 0 ]

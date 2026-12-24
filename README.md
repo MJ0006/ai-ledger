@@ -100,10 +100,13 @@ bash .ai_ledger/scripts/set-mode.sh shared   # share with the team: refused unle
 ```
 your-project/
 ├── .ai_ledger/
+│   ├── README.md             ← where everything is
 │   ├── agent_directives.md   ← master rules (single source of truth; edit here)
 │   ├── evolution_log.md      ← the ledger: append-only, one entry per code change
 │   ├── analysis_log.md       ← audits, reviews, status checks, plans (no code changed)
 │   ├── handoff.md            ← where the work stands; rewritten when you say "handoff"
+│   ├── index.md              ← one line per entry, newest first (generated after every commit)
+│   ├── _templates/           ← entry formats, and the starter files for new workspaces
 │   ├── review_prompt.md      ← prompt for the pre-sprint review loop
 │   ├── last_review           ← time of the last review (drives the reminder)
 │   ├── scripts/
@@ -111,12 +114,14 @@ your-project/
 │   │   ├── sync-rules.sh     ← copy agent_directives.md into every AI tool's file
 │   │   ├── visibility.sh     ← asks GitHub/GitLab whether the repo is private
 │   │   ├── check-setup.sh    ← checks the hooks are active on this computer
+│   │   ├── index.sh          ← rebuilds index.md
+│   │   ├── new-workspace.sh  ← creates a folder structure for a repeated process
 │   │   └── archive.sh        ← moves last month's entries to archive/
 │   └── archive/              ← older months: YYYY-MM.md and analysis/YYYY-MM.md
 ├── .githooks/
 │   ├── pre-commit            ← blocks commits without a complete ledger entry
 │   ├── pre-push              ← keeps the ledger out of public repositories
-│   └── post-commit           ← shows the latest Request vs Result and the review reminder
+│   └── post-commit           ← rebuilds the index, shows the latest result and the review reminder
 ├── AGENTS.md                         ┐
 ├── CLAUDE.md                         │
 ├── GEMINI.md                         │ rules copied from agent_directives.md
@@ -137,20 +142,20 @@ your-project/
 | `.windsurf/rules/ai-ledger.md` | Windsurf (`trigger: always_on`) |
 
 **Any other tool or chat AI:** paste `.ai_ledger/agent_directives.md` into its system or custom
-instructions. The Git hook enforces the rules regardless of which tool wrote the code.
+instructions, plus `.ai_ledger/_templates/code_entry.md` if it can't open your files. The Git hook enforces the rules regardless of which tool wrote the code.
 
 ---
 
 ## How it works day to day
 
 1. You ask your AI tool for something, in any folder of the project.
-2. The AI reads the recent ledger entries for context. If your request is unclear, it asks
+2. The AI reads `index.md` and opens only the past entries that matter. If your request is unclear, it asks
    before coding.
-3. It makes the change, then appends an entry to `.ai_ledger/evolution_log.md`.
+3. It makes the change, checks it, then appends an entry to `.ai_ledger/evolution_log.md`.
 4. When you (or the AI) run `git commit`, the hook checks that code changes come with a **new,
    complete** entry. If they don't, the commit is blocked with a message that tells you (or the AI) exactly what's missing.
    In local mode, the entry is written but never staged, and the hook checks the file on disk.
-5. After the commit, the terminal shows the newest entry's **Request vs Result**, so you see what the AI
+5. After the commit, the terminal shows the newest entry's **Request vs Result** and **Check**, so you see what the AI
    did without opening the ledger:
 
    ```
@@ -158,6 +163,7 @@ instructions. The Git hook enforces the rules regardless of which tool wrote the
    [2026-11-01 14:05] Login rate limiter
    Request vs Result:
      Differs: also added a Retry-After header (not requested).
+   Check: pass (6th login attempt returned 429)
    Full entry: .ai_ledger/evolution_log.md
    ----------------------------------------------------------
    ```
@@ -202,10 +208,18 @@ In-memory sliding window: no new infrastructure, accurate at window edges, fine 
 ### How to Verify
 Success = the 6th login attempt within 15 minutes is rejected. Run `curl -X POST localhost:3000/login`
 6 times. The 6th call returns `429 Too Many Requests`.
+
+Check: pass (6th login attempt returned 429)
 ```
 
-The hook requires the `## [YYYY-MM-DD ...]` header and all eight `###` headings. It also **warns**
-(without blocking) about staged files the entry never mentions.
+The hook requires the `## [YYYY-MM-DD ...]` header, all eight `###` headings, and a **`Check:`** line saying
+what happened when the AI checked its work: `pass`, `fail: why`, or `not run: why`. An honest `fail` or
+`not run` is accepted; leaving it out is not. The hook can't tell whether a `pass` is true, so run
+**How to Verify** yourself for anything important.
+
+It also **warns** (without blocking) in both directions:
+- a changed file the entry never mentions;
+- a file the entry **says** was changed, but the commit doesn't change.
 
 ---
 
@@ -224,11 +238,34 @@ Not every request changes code. Two more files cover the rest:
 The commit hook can only enforce code entries. These two rely on the AI following its rules, so if one
 is missing, ask the AI to add it.
 
+## Creating a folder structure
+
+For a process you repeat (making videos, writing reports, onboarding clients), tell your AI:
+**"Create a folder structure for ..."**. It asks a few questions about your steps, shows you the proposed
+folders, and creates them only after you approve:
+
+```
+videos/
+├── AGENTS.md                  ← where to go for what
+├── CONTEXT.md                 ← the whole process on one page
+├── stages/
+│   ├── 01_research/           ← each step: CONTEXT.md (reads, does, writes, checked by) and output/
+│   ├── 02_write-script/       ← reads what 01 wrote
+│   └── 03_record/
+├── _shared/                   ← style and rules that never change
+└── _templates/                ← a blank step to copy
+```
+
+Any AI tool can then open the folder and do the next step, because the instructions are in the files. You can
+also run it yourself: `bash .ai_ledger/scripts/new-workspace.sh videos "Research" "Write script" "Record"`.
+It never overwrites a folder that has files in it, and nothing is created when you install AI Ledger.
+
 ## Learning from the ledger
 
 - **Read Request vs Result first.** It is the quickest way to see whether the AI did what you asked.
 - **When it says "Differs",** ask yourself whether the request was clear. Most mismatches come from
   missing details (which file, which behavior, what to leave alone). Write the next request with those details.
+- **Look at Check.** `fail` or `not run` means the work isn't proven yet. `index.md` shows it for every entry at a glance.
 - **Read Assumptions** to see where the AI had to guess. A guess you didn't expect means your request was missing that detail.
 - **Read Concepts** to build vocabulary. Next time you can ask for "a sliding-window limiter as
   middleware" instead of "make login safer".
@@ -251,7 +288,7 @@ bash .ai_ledger/scripts/archive.sh      # Windows: run in Git Bash
 ```
 
 The script moves entries from earlier months into `.ai_ledger/archive/YYYY-MM.md` (code changes) and
-`.ai_ledger/archive/analysis/YYYY-MM.md` (analysis entries). Commits that touch only ledger files are never blocked.
+`.ai_ledger/archive/analysis/YYYY-MM.md` (analysis entries), and `index.md` keeps listing them. Commits that touch only ledger files are never blocked.
 
 ## The self-improving loop
 
@@ -281,8 +318,8 @@ and tells the user how to switch the checks on.
 
 - **Change the rules:** edit `.ai_ledger/agent_directives.md`, then run
   `bash .ai_ledger/scripts/sync-rules.sh` to update every AI tool's file.
-- **Rename or add headings:** update them in `agent_directives.md` **and** in `REQUIRED_HEADINGS` at
-  the top of `.githooks/pre-commit`. The two lists must match.
+- **Rename or add headings:** update them in `.ai_ledger/_templates/code_entry.md` **and** in `REQUIRED_HEADINGS`
+  at the top of `.githooks/pre-commit`. The two lists must match.
   If you rename **Request vs Result**, also update it in `.githooks/post-commit` (used for the summary).
 
 ## Troubleshooting
@@ -291,6 +328,7 @@ and tells the user how to switch the checks on.
 |---|---|
 | The AI doesn't write entries right after installing | Start a new conversation (or reload the AI tool). Rules are read when a conversation starts. |
 | An audit or review wasn't recorded | Only the code ledger is enforced by the hook. Ask the AI to add the entry to `analysis_log.md`. |
+| Commit blocked: "no valid 'Check:' line" | Add a last line to the entry: `Check: pass (what you ran)`, `Check: fail: why`, or `Check: not run: why`. |
 | Hooks don't run | Run `bash .ai_ledger/scripts/check-setup.sh`. It says exactly what's wrong. On macOS/Linux, `chmod +x .githooks/*` fixes permissions. |
 | `bash\r: No such file or directory` | The ledger hooks have Windows line endings. Delete them with `rm .githooks/pre-commit .githooks/pre-push .githooks/post-commit`, then run `git checkout -- .githooks` (shared mode) or re-run the installer (local mode). |
 | `git commit --amend` is blocked | Amending changes code, so it needs an entry too. Add a short entry (e.g. "Add missing file to previous commit"), or use `--no-verify` if the change is already logged. |
@@ -315,8 +353,8 @@ git -C ai-ledger pull
 Or, inside your project: `curl -fsSL https://raw.githubusercontent.com/MJ0006/ai-ledger/main/install.sh | bash -s -- --update`
 
 It refreshes the hooks, scripts, and rules, keeps your current mode, and **never touches your ledger
-entries**. If the rules changed, your previous rules file is saved as `.ai_ledger/agent_directives.md.old`.
-Re-apply any changes you had made, then delete that file.
+entries**. If the rules or entry formats changed, your previous version is saved next to the new one with
+`.old` at the end. Re-apply any changes you had made, then delete the `.old` file.
 
 ## Uninstall
 
@@ -341,6 +379,12 @@ tests/run.sh   end-to-end tests: bash tests/run.sh
 .github/       CI: runs the tests on Linux, macOS, and Windows, plus the real GitHub/GitLab check
 LICENSE        MIT
 ```
+
+## Credits
+
+The checked results, generated index, load-only-what-you-need rules, and workspace folders are inspired by
+[icm-architect](https://github.com/RinDig/icm-architect) (MIT) and its method, the
+[Interpretable Context Methodology](https://arxiv.org/abs/2603.16021) by Van Clief & McDermott.
 
 ## License
 

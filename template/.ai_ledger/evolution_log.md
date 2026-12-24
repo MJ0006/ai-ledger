@@ -6,6 +6,7 @@ Older months: `.ai_ledger/archive/`.
 
 **How to read an entry:** start with **Request vs Result** to see whether the AI did what you
 asked. Then read **Concepts** to learn the techniques it used, and **How to Verify** to check it yourself.
+The **Check** line at the end says whether the AI's own check passed, failed, or was not run.
 
 ---
 
@@ -20,7 +21,7 @@ asked. Then read **Concepts** to learn the techniques it used, and **How to Veri
 None.
 
 ### Changes
-- Added `.ai_ledger/` with the rules, this log, an analysis log, a handoff note, a review prompt, and an archive script.
+- Added `.ai_ledger/` with the rules, this log, an analysis log, a handoff note, entry formats, a review prompt, and scripts.
 - Added `.githooks/` hooks: `pre-commit` blocks code commits that have no complete ledger entry,
   and `pre-push` keeps ledger files out of public repositories.
 - Added (or appended to) the instruction files each AI tool reads automatically.
@@ -46,3 +47,5 @@ file, so every agent follows the same rules without manual copy-paste. A version
 ### How to Verify
 - Run `git config core.hooksPath`. It should print `.githooks`.
 - Change any code file and run `git commit`. The commit should be blocked until you add a ledger entry.
+
+Check: not run: the installer checks the hooks when it finishes and prints the result.

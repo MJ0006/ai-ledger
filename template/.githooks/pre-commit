@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # AI Ledger: pre-commit enforcement.
 # Blocks commits that change code without a new, complete ledger entry.
-# Required headings must match .ai_ledger/agent_directives.md.
+# Required headings must match .ai_ledger/_templates/code_entry.md.
 
 ROOT=$(git rev-parse --show-toplevel) || exit 1
 cd "$ROOT" || exit 1
@@ -34,9 +34,11 @@ fail() {
   echo "Reason: $1"
   echo ""
   echo "$HOW"
-  echo "Use the format in .ai_ledger/agent_directives.md. Each new entry needs a"
+  echo "Use the format in .ai_ledger/_templates/code_entry.md. Each new entry needs a"
   echo "'## [YYYY-MM-DD HH:MM] Name' header and these headings:"
   for h in "${REQUIRED_HEADINGS[@]}"; do echo "  ### $h"; done
+  echo "and a line saying what happened when the work was checked, one of:"
+  echo "  Check: pass (what you ran)  |  Check: fail: why  |  Check: not run: why"
   echo "================================================================"
   exit 1
 }
@@ -68,9 +70,30 @@ for h in "${REQUIRED_HEADINGS[@]}"; do
 done
 [ -z "$MISSING" ] || fail "The new ledger entry is missing:$MISSING"
 
-# Soft check: warn (don't block) about staged files the new entry never mentions.
+# The entry must say what happened when the work was checked. An honest fail or not run is
+# accepted, but needs a reason.
+echo "$ADDED" | tr -d '*`\r' | grep -qiE '^[ >-]*Check: *(pass|(fail(ed)?|not run)[: (-]+[^[:space:]:(-])' \
+  || fail "The new ledger entry has no valid 'Check:' line (fail and not run need a reason)."
+
+# Paths the entry lists under "Files".
+CLAIMED=$(echo "$ADDED" | grep -E '^- \*\*Files:\*\*' | grep -o '`[^`]*`' | tr -d '`')
+
+# Soft check: warn (don't block) about staged files the new entry never mentions, by name or by folder.
 while IFS= read -r f; do
-  echo "$ADDED" | grep -qF "$f" || echo "Ledger warning: '$f' is staged but not mentioned in the new entry."
+  echo "$ADDED" | grep -qF "$f" && continue
+  echo "$CLAIMED" | F="$f" awk '/\/$/ && index(ENVIRON["F"], $0) == 1 { ok = 1 } END { exit !ok }' && continue
+  echo "Ledger warning: '$f' is staged but not mentioned in the new entry."
 done <<< "$CODE_FILES"
+
+# Soft check: warn about files the entry claims were changed that are not in this commit.
+STAGED=$(git -c core.quotePath=false diff --cached --name-only --no-renames)
+while IFS= read -r f; do
+  case "$f" in
+    ''|.ai_ledger|.ai_ledger/*|*'*'*) continue ;;                       # ledger files and patterns
+    */) echo "$STAGED" | D="$f" awk 'index($0, ENVIRON["D"]) == 1 { ok = 1 } END { exit !ok }' && continue ;;
+    *)  echo "$STAGED" | grep -qxF -- "$f" && continue ;;
+  esac
+  echo "Ledger warning: the entry lists '$f', but this commit does not change it. Check that the work was really done."
+done <<< "$CLAIMED"
 
 exit 0

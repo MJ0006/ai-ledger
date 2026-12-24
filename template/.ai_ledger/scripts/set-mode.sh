@@ -123,6 +123,8 @@ Matches the request. Copies pushed in earlier commits are still in the repositor
 
 ### How to Verify
 Run \`git ls-files .ai_ledger\`. It prints nothing. Run \`git status\`. No ledger files are listed.
+
+Check: pass (git reports no tracked ledger files)
 EOF
     echo ""
     echo "Ledger files were removed from the repository (they are still on disk). Commit that now:"

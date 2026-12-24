@@ -10,6 +10,8 @@ All ledger files are in `.ai_ledger/` at the **repository root** (find the root 
 - `evolution_log.md`: one entry per **code change** (section 3).
 - `analysis_log.md`: one entry per **substantial non-code task** (section 4).
 - `handoff.md`: where the work stands, rewritten on request (section 5).
+- `index.md`: one line per entry, newest first. Generated: never edit it.
+- `_templates/`: the entry formats. Open one only when you are about to use it.
 - `archive/`: older months (read only when you need older history).
 
 ## 1. Before every task
@@ -17,8 +19,9 @@ All ledger files are in `.ai_ledger/` at the **repository root** (find the root 
 1. Check that the ledger hooks are on: run `bash .ai_ledger/scripts/check-setup.sh`. If it does not
    print `OK`, show its message to the user, then continue with the task. (Skip this if you cannot run commands.)
 2. At the start of a conversation, read `.ai_ledger/handoff.md` first: it says where the last one left off.
-   Then read the most recent entries in `evolution_log.md` and `analysis_log.md` for project context.
-3. If either log contains entries from a previous month, run `bash .ai_ledger/scripts/archive.sh` first.
+   Then run `bash .ai_ledger/scripts/archive.sh` (it archives earlier months and rebuilds the index).
+3. Read the top of `.ai_ledger/index.md`, then open only the entries that matter for this task. Search the
+   index for older ones. Never load whole logs.
 4. **Think before coding.**
    - State your assumptions. If anything is uncertain, ask instead of guessing.
    - If the request can be read more than one way, list the interpretations and ask. Don't pick one silently.
@@ -37,111 +40,43 @@ All ledger files are in `.ai_ledger/` at the **repository root** (find the root 
   functions, or imports that *your* change made unused. Don't delete pre-existing dead code unless asked.
 - If you must deviate (something is impossible, unsafe, or a better path exists), say so in chat
   and record it in the **Request vs Result** section.
+- If a folder you work in has its own `AGENTS.md` or `CONTEXT.md`, read it first and follow it.
 
 ## 3. After every code change (before saying "done" or committing)
 
-Append **one** entry per task to the **end** of `.ai_ledger/evolution_log.md`, using the exact
-format below. The pre-commit hook rejects commits whose new entry is missing any of these headings.
+1. **Run the check** you defined in section 1, step 5.
+2. Open `.ai_ledger/_templates/code_entry.md` and append **one** entry per task to the **end** of
+   `.ai_ledger/evolution_log.md` in that exact format. Its headings: Request, Assumptions, Changes,
+   Request vs Result, Justification, Alternatives, Concepts, How to Verify.
+3. End the entry with what really happened: `Check: pass (what you ran)`, `Check: fail: why`, or
+   `Check: not run: why`. Never write `pass` for something you did not run.
 
-```markdown
-## [YYYY-MM-DD HH:MM] <Component / Feature Name>
-- **Area:** `<folder or module touched, e.g. packages/api>`
-- **Files:** `<path/one>`, `<path/two>`
-
-### Request
-> <The user's request, quoted word-for-word.>
-
-### Assumptions
-<What you assumed, and what you asked the user to clarify. "None" if nothing was uncertain.>
-
-### Changes
-<What you actually did, file by file, in 1–5 bullets.>
-
-### Request vs Result
-<"Matches the request." OR list each difference: what was asked, what was done, and why.
-Also list anything requested but NOT done.>
-
-### Justification
-<Why the chosen method was built exactly this way: an explicit technical breakdown.>
-
-### Alternatives
-<Other structural or algorithmic methods that are viable for this exact logic, one per bullet.>
-
-### Concepts
-<Plain-English explanation of each pattern, library, or technique used, written for a beginner. One or two lines each.>
-
-### How to Verify
-<The success criteria you set, and the steps or commands (tests preferred) the user can run to confirm them.>
-```
+The pre-commit hook rejects commits whose new entry is missing a heading or the `Check:` line.
 
 ## 4. After substantial non-code work
 
 Audits (e.g. UI/UX, security, performance), code reviews, investigations, project status checks, and plans
-change no code but are still worth recording. Append **one** entry to the **end** of
-`.ai_ledger/analysis_log.md`. Skip quick questions (e.g. "what does this function do?").
-
-```markdown
-## [YYYY-MM-DD HH:MM] <Topic, e.g. UI/UX audit of the checkout page>
-- **Area:** `<folder or module looked at>`
-
-### Request
-> <The user's request, quoted word-for-word.>
-
-### Assumptions
-<What you assumed, and what you asked the user to clarify. "None" if nothing was uncertain.>
-
-### Findings
-<What you found, most important first, with file paths. Plain English.>
-
-### Request vs Result
-<"Matches the request." OR what was asked but not covered, and why.>
-
-### Recommended next steps
-<Concrete actions, most important first. "None" if nothing is needed.>
-```
+change no code but are still worth recording. Open `.ai_ledger/_templates/analysis_entry.md` and append
+**one** entry to the **end** of `.ai_ledger/analysis_log.md` in that format. Skip quick questions (e.g.
+"what does this function do?").
 
 ## 5. Handoff (when the user says "handoff", "close the chat", or "completed")
 
-**Rewrite** `.ai_ledger/handoff.md` (replace the whole file, at most about 60 lines) so the next conversation,
-in any AI tool, can continue without the chat history. Then tell the user it is saved.
+Open `.ai_ledger/_templates/handoff.md` and **rewrite** `.ai_ledger/handoff.md` in that format, so the next
+conversation, in any AI tool, can continue without the chat history. Then tell the user it is saved.
 
-```markdown
-# Handoff ([YYYY-MM-DD HH:MM])
+## 6. Creating a folder structure (only when the user asks for one)
 
-## Goal
-<What the user is trying to achieve overall.>
+When the user asks for a folder structure or workspace for a process, open
+`.ai_ledger/_templates/workspace_guide.md` and follow it. Create nothing before the user approves the
+proposed tree, and never move or rename existing files as part of it.
 
-## What the user asked (in order)
-- <Each request, briefly quoted.>
+## 7. Writing rules
 
-## Decisions made (and why)
-- <Choices the user made or approved.>
-
-## Done
-- <Finished work, with ledger entry dates.>
-
-## Open questions
-- <Anything waiting on the user. "None" if nothing.>
-
-## Next steps
-1. <What to do next.>
-
-## User preferences
-- <How the user likes to work, e.g. "ask before big changes".>
-```
-
-## 6. Writing rules
-
-- **Request:** quote the user's words exactly. Do not paraphrase.
 - **Never write secrets** (API keys, passwords, tokens, connection strings, personal data) into any
   ledger file, even when quoting the request. Replace them with `[REDACTED]`.
-- **Request vs Result:** be honest. This section shows the user where their intent and your output
-  diverged. Never hide a deviation.
-- **Alternatives:** list the viable alternatives only. Do NOT spend tokens explaining why they were rejected.
-- **Concepts / How to Verify:** write for someone learning. Avoid unexplained jargon.
+- Be honest: quote requests exactly, and never hide a deviation, a failed check, or a skipped one.
 - Keep entries concise, technical, and tied to real file paths.
-- For trivial changes (typo, formatting), keep every heading. Write `None` under Assumptions and `N/A`
-  under Alternatives and Concepts.
 - `evolution_log.md` and `analysis_log.md` are **append-only**. Never edit or delete earlier entries. Only the
   archive script moves them. `handoff.md` is the one file you rewrite.
 - If a ledger hook blocks a commit or push, fix the cause. **Never** bypass it with `--no-verify`.
